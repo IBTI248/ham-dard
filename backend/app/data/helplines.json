@@ -1,0 +1,20 @@
+{
+  "_note": "Shown when a crisis is confirmed (FR-12, UC-03). Numbers must be re-verified before every release.",
+  "helplines": [
+    {
+      "name": "Umang Pakistan",
+      "phone": "0311-7786264",
+      "description": "Free, confidential mental health helpline / Muft aur raazdaraana mental health helpline."
+    },
+    {
+      "name": "Edhi Foundation",
+      "phone": "115",
+      "description": "Emergency ambulance and help. / Emergency ambulance aur madad."
+    },
+    {
+      "name": "Rescue 1122",
+      "phone": "1122",
+      "description": "Emergency services. / Emergency services."
+    }
+  ]
+}

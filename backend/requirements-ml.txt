@@ -1,0 +1,4 @@
+# Optional extra: FAISS for semantic RAG retrieval (embeddings run on onnxruntime, see requirements.txt).
+# Without it the RAG service falls back to keyword retrieval.
+-r requirements.txt
+faiss-cpu>=1.8

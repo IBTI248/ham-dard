@@ -1,0 +1,39 @@
+# Only the current project is published. Everything else in this folder stays local
+# (an older prototype, media, build notes).
+/*
+!/.gitignore
+!/README.md
+!/backend/
+!/ml/
+!/mobile/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# Large or generated files
+*.apk
+*.aab
+*.onnx
+*.pt
+*.safetensors
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Local tool settings and backups
+.claude/
+.vscode/
+.git.template-backup/
