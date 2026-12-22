@@ -86,6 +86,8 @@ class Settings(BaseSettings):
     max_journal_entries_per_day: int = 3
     # "Days" for limits, trends and weekly insights are counted in this timezone.
     app_timezone: str = "Asia/Karachi"
+    feedback_per_day: int = 5  # per user, to stop spam
+    admin_slow_reply_seconds: float = 8.0  # admin panel counts replies slower than this
 
     # --- Abuse protection for free LLM quota ---
     chat_rate_limit_per_minute: int = 20

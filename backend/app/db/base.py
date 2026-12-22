@@ -4,12 +4,18 @@ users          {_id, created_at, device_type, last_active, is_registered, email_
 mood_entries   {_id, user_id, emotion, intensity, source, timestamp}
 chat_sessions  {_id, user_id, tone_setting, started_at, ended_at, crisis_flagged, emotion_counts}
 crisis_events  {_id, session_id, trigger_type, crisis_prob, helpline_shown, timestamp}
+feedback       {_id, kind, message, rating, urgent, status, app_version, platform, created_at}
+               (no user id; deleted automatically after 90 days)
+daily_stats    {_id: local date 'YYYY-MM-DD', <counter>: int}  (admin totals: replies, check-ins, AI used, slow replies)
 
-No chat message text is ever written to any collection.
+No chat message text is ever written to any collection. Feedback text is the one exception:
+the user writes it on purpose for the admin, it is not linked to them, and it expires.
 """
 
 from datetime import datetime
 from typing import Any, Protocol
+
+FEEDBACK_KEEP_DAYS = 90
 
 
 class Repository(Protocol):
@@ -44,3 +50,13 @@ class Repository(Protocol):
     async def count_chat_sessions(self, since: datetime) -> int: ...
     async def list_crisis_events(self, since: datetime) -> list[dict[str, Any]]: ...
     async def list_all_mood_entries(self, since: datetime) -> list[dict[str, Any]]: ...
+
+    # daily totals (counts only)
+    async def add_daily_stats(self, day: str, counts: dict[str, int]) -> None: ...
+    async def list_daily_stats(self, since_day: str) -> list[dict[str, Any]]: ...
+
+    # feedback (anonymous, expires after FEEDBACK_KEEP_DAYS)
+    async def add_feedback(self, item: dict[str, Any]) -> None: ...
+    async def list_feedback(self, since: datetime, limit: int = 200) -> list[dict[str, Any]]: ...
+    async def update_feedback_status(self, feedback_id: str, status: str) -> bool: ...
+    async def delete_feedback(self, feedback_id: str) -> bool: ...

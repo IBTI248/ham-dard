@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { Colors, type ThemeColors } from '@/constants/theme';
 import { api, resetIdentity } from '@/lib/api';
+import { flushFeedbackQueue } from '@/lib/feedback';
 import { EMOTION_LABELS, STRINGS, TONE_INFO, type UiLanguage } from '@/lib/i18n';
 import { KEYS, prefs } from '@/lib/storage';
 import type { ChatTurn, Tone } from '@/lib/types';
@@ -55,6 +56,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSettings({ ...DEFAULT_SETTINGS, ...s });
       setReady(true);
     });
+    // Feedback written while offline is sent the next time the app opens.
+    flushFeedbackQueue().catch(() => {});
   }, []);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {

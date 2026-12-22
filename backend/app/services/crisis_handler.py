@@ -20,6 +20,8 @@ Safety rules:
   a normal reply that gently asks more, with no crisis card (`needs_check_in`).
 - Indirect wording ("hamesha ke liye so jaun", "never wake up") is caught by regex patterns
   that tolerate spelling variations.
+- Every message is scanned twice: as normalize() leaves it, and again with the large spelling dictionary
+  (normalize_spelling). Either one can raise the alarm, so the dictionary can add hits but never hide one.
 - On a crisis the reply stays conversational: the LLM answers with a dedicated crisis prompt
   (validate, ask directly about safety, one grounding step, keep talking) and the helplines are
   always shown with it. If no LLM is available, the fixed safety message below is used.
@@ -33,7 +35,7 @@ from typing import Literal
 
 from app.models import Helpline
 from app.services.emotion_service import EmotionClassifier
-from app.services.preprocessing import Language, detect_language, normalize
+from app.services.preprocessing import Language, detect_language, normalize, normalize_spelling
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -120,14 +122,17 @@ class CrisisHandler:
         self.helplines = [Helpline(**h) for h in helplines]
 
     @staticmethod
-    def _prepare(text: str) -> str:
+    def _prepare(text: str) -> list[str]:
+        """The message as the patterns see it: basic spelling first, then the full spelling dictionary."""
         # iPhone keyboards type curly apostrophes: "don’t want to live" must match "don't want to live".
-        return _IDIOMS.sub(" ", normalize(text.replace("’", "'").replace("‘", "'")))
+        text = text.replace("’", "'").replace("‘", "'")
+        return [_IDIOMS.sub(" ", version) for version in dict.fromkeys((normalize(text), normalize_spelling(text)))]
 
     def keyword_scan(self, text: str) -> list[str]:
-        norm = self._prepare(text)
-        hits = set(self._pattern.findall(norm))
-        hits.update(m.group(0).strip() for p in self._indirect for m in p.finditer(norm))
+        hits: set[str] = set()
+        for norm in self._prepare(text):
+            hits.update(self._pattern.findall(norm))
+            hits.update(m.group(0).strip() for p in self._indirect for m in p.finditer(norm))
         hits.update(k for k in self._urdu_script if k in _WS_RE.sub(" ", text))
         return sorted(hits)
 
@@ -136,7 +141,8 @@ class CrisisHandler:
     ) -> CrisisAssessment:
         """`previous_reply`: the bot's last message, so that a bare "haan" to its safety question counts."""
         matches = self.keyword_scan(text)
-        norm = self._prepare(text)
+        versions = self._prepare(text)
+        norm = versions[0]
         if not matches and previous_reply and _YES.match(norm) and _ASKED_SAFETY.search(normalize(previous_reply)):
             matches = ["yes to safety question"]
         reassured = bool(_REASSURANCE.search(norm)) and not _NOT_SAFE.search(norm)
@@ -145,7 +151,7 @@ class CrisisHandler:
         trusted = prob is not None and (language or detect_language(text)) in self.classifier_languages
 
         # Other languages: the model alone over-reacts to sadness, but it may back up a danger word.
-        danger_word = prob is not None and bool(self._danger_word.search(self._prepare(text)))
+        danger_word = prob is not None and any(self._danger_word.search(v) for v in versions)
         trigger: TriggerType | None = None
         if stage1:
             if trusted and prob > self.threshold:

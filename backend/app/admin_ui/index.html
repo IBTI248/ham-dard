@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ham-Dard Admin</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <div class="bg-curve" aria-hidden="true"></div>
+
+  <!-- Sign in -->
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="card login-card" autocomplete="off">
+      <img src="logo.png" alt="" class="login-logo" width="72" height="72">
+      <h1>Ham-Dard Admin</h1>
+      <p class="muted">Paste your admin token to continue.</p>
+      <label for="token" class="sr-only">Admin token</label>
+      <textarea id="token" rows="4" spellcheck="false" placeholder="Admin token" required></textarea>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button type="submit" class="btn primary">Sign in</button>
+      <p class="hint">Create a token on the server with<br><code>python -m scripts.issue_admin_token --name &lt;your-name&gt;</code></p>
+    </form>
+  </main>
+
+  <!-- Dashboard -->
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img src="logo.png" alt="" width="36" height="36">
+        <div>
+          <h1>Ham-Dard Admin</h1>
+          <p class="muted small"><span id="status-dot" class="dot"></span><span id="status-text">Checking server…</span></p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="Time period">
+          <button type="button" data-days="7">7 days</button>
+          <button type="button" data-days="30" class="active">30 days</button>
+          <button type="button" data-days="90">90 days</button>
+        </div>
+        <button type="button" id="refresh" class="btn ghost" title="Refresh">Refresh</button>
+        <button type="button" id="logout" class="btn ghost">Sign out</button>
+      </div>
+    </header>
+
+    <p id="load-error" class="banner error" role="alert" hidden></p>
+
+    <main class="content">
+      <section aria-labelledby="h-overview">
+        <h2 id="h-overview">Overview</h2>
+        <div class="stats six" id="overview"></div>
+      </section>
+
+      <section aria-labelledby="h-feedback">
+        <div class="section-head">
+          <h2 id="h-feedback">Feedback <span id="feedback-badge" class="badge" hidden></span></h2>
+          <div class="segmented small" role="group" aria-label="Feedback filter" id="feedback-filter">
+            <button type="button" data-filter="open" class="active">New &amp; read</button>
+            <button type="button" data-filter="urgent">Urgent</button>
+            <button type="button" data-filter="bug">Problems</button>
+            <button type="button" data-filter="suggestion">Suggestions</button>
+            <button type="button" data-filter="done">Done</button>
+            <button type="button" data-filter="all">All</button>
+          </div>
+        </div>
+        <p class="muted small feedback-note">Sent from the app without any name or user ID. Deleted automatically after <span id="keep-days">90</span> days. Users can't receive replies.</p>
+        <div id="feedback-list" class="feedback-list"></div>
+      </section>
+
+      <section aria-labelledby="h-crisis">
+        <h2 id="h-crisis">Crisis safety</h2>
+        <div class="stats" id="crisis-stats"></div>
+        <div class="grid two">
+          <div class="card">
+            <h3>Alerts per day</h3>
+            <div class="legend">
+              <span><i class="sw" style="--c:var(--danger)"></i>Crisis alerts</span>
+              <span><i class="sw" style="--c:var(--secondary)"></i>Gentle check-ins</span>
+            </div>
+            <div id="crisis-chart" class="chart"></div>
+          </div>
+          <div class="card">
+            <h3>What triggered the alerts</h3>
+            <div id="trigger-bars" class="bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-mood">
+        <h2 id="h-mood">Moods</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>How users felt</h3>
+            <div id="mood-bars" class="bars"></div>
+          </div>
+          <div class="card">
+            <h3>Where mood check-ins came from</h3>
+            <div id="source-bars" class="bars"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Moods over time</h3>
+          <div id="mood-legend" class="legend"></div>
+          <div id="mood-chart" class="chart tall"></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-system">
+        <h2 id="h-system">AI and system health</h2>
+        <div class="stats" id="ai-stats"></div>
+        <div class="grid two">
+          <div class="card">
+            <h3>Which AI answered</h3>
+            <div id="ai-bars" class="bars"></div>
+          </div>
+          <div class="card">
+            <h3>System</h3>
+            <dl id="system" class="system"></dl>
+          </div>
+        </div>
+      </section>
+
+      <footer class="privacy">
+        <span><strong>Privacy:</strong> this panel shows totals only. Messages, names and emails are never stored or shown.</span>
+        <span id="updated" class="muted"></span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

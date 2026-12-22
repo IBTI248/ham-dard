@@ -133,3 +133,35 @@ class ChatResponse(BaseModel):
 class EndSessionResponse(BaseModel):
     session_id: str
     mood_logged: Emotion | None
+
+
+# ---------- Feedback ----------
+
+class FeedbackKind(str, Enum):
+    bug = "bug"
+    suggestion = "suggestion"
+    other = "other"
+
+
+class FeedbackStatus(str, Enum):
+    new = "new"
+    read = "read"
+    done = "done"
+
+
+class FeedbackCreate(BaseModel):
+    kind: FeedbackKind
+    message: str = Field(min_length=1, max_length=1000)
+    rating: int | None = Field(default=None, ge=1, le=5)
+    app_version: str | None = Field(default=None, max_length=20)
+    platform: Literal["android", "ios", "web"] | None = None
+
+
+class FeedbackResponse(BaseModel):
+    received: bool = True
+    urgent: bool = Field(description="The message looked like someone in danger; the app shows helplines.")
+    helplines: list[Helpline] = Field(default_factory=list)
+
+
+class FeedbackStatusUpdate(BaseModel):
+    status: FeedbackStatus

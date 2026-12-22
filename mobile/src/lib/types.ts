@@ -54,3 +54,15 @@ export type ChatResponse = {
   crisis: { detected: boolean; message: string | null; helplines: Helpline[] };
   sources: string[];
 };
+
+export type FeedbackKind = 'bug' | 'suggestion' | 'other';
+
+export type FeedbackDraft = {
+  kind: FeedbackKind;
+  message: string;
+  rating?: number | null;
+  app_version?: string;
+  platform?: 'android' | 'ios' | 'web';
+};
+
+export type FeedbackResponse = { received: boolean; urgent: boolean; helplines: Helpline[] };

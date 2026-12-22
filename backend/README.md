@@ -15,7 +15,8 @@ app/
     auth_router.py        POST /auth/anonymous, /auth/register, /auth/login
     chat_router.py        POST /chat, POST /chat/sessions/{id}/end
     mood_router.py        POST/GET /mood, DELETE /mood/{id}, GET /mood/trend, GET /mood/insights/weekly
-    admin_router.py       GET /admin/stats, GET /admin/system   (admin JWT)
+    feedback_router.py    POST /feedback   (anonymous, crisis-checked, 5 a day)
+    admin_router.py       GET /admin/stats, /admin/system, /admin/feedback; PATCH/DELETE /admin/feedback/{id}   (admin JWT)
   services/
     preprocessing.py      cleaning, Roman Urdu spelling normalisation, language detection
     emotion_service.py    XLM-R emotion + crisis model (ONNX), keyword lexicon fallback
@@ -23,7 +24,8 @@ app/
     rag_service.py        hybrid FAISS + keyword retrieval (keyword only without the embedder)
     prompts.py            CBT / cultural / tone system prompt
     llm_gateway.py        Gemini (free) -> Groq (free) -> offline reply
-  data/                   crisis keywords, helplines
+  data/                   crisis keywords, helplines, spelling dictionary (+ hand-written danger-word spellings)
+  admin_ui/               admin dashboard page served at /admin (HTML, CSS, JS, no libraries)
 knowledge_base/
   source/                 the notes, written in Python (edit here) + build.py
   chunks/                 generated *.jsonl the API reads (110 notes)
@@ -102,11 +104,44 @@ Embedding models compared on the same test (hybrid, one vector per example): Min
 mpnet-base 78%, e5-base 72%, **e5-small 78%** (PyTorch fp32). e5-small was chosen as the most
 accurate at the smallest size.
 
-## Admin token
+## Spelling dictionary
+
+Roman Urdu has no standard spelling, so the crisis check reads every message twice: once with the basic
+spelling list the model was trained with, and once with the large dictionary. Either can raise the alarm, so
+the dictionary can add hits but never hide one.
+
+- `app/data/spelling_variants.json`: 10,632 spellings of 4,765 words, filtered from RUWV-NSR
+  (Soomro et al. 2024, [Mendeley Data](https://data.mendeley.com/datasets/v5jfhsvtmd), CC BY 4.0; changes: filtered
+  and re-pointed to this app's spellings). Rebuild it with `ml/build_spelling_dictionary.py`.
+- `app/data/safety_spellings.json`: hand-written spellings of danger words. "maarna" (to hit) is never treated as
+  "marna" (to die).
+
+Measured on 2026-12-22, phrase check only: on 20 new misspelled danger phrases written by the developers, 6 were
+caught before and 18 after (the 2 misses were then fixed, so these phrases are no longer an unseen test). On about
+75,000 Roman Urdu dataset messages it flagged 14 more (75 -> 89), and none more on 12,000 English non-crisis
+messages. This is not a crisis recall figure: that needs labelled Roman Urdu data. The note search does not use the
+dictionary, because it did not help there (keyword hit@3 27/40 -> 26/40).
+
+## Admin panel
+
+A dashboard of totals for whoever runs the server: users, chat sessions, crisis alerts and
+what triggered them, gentle check-ins, moods over time, where mood check-ins came from, which AI
+answered (main, backup or offline), reply times, system health, and a **feedback inbox**
+(mark as read or done, delete; urgent messages are pinned to the top).
+
+1. Start the backend, then open `http://127.0.0.1:8000/admin` (or `/admin` on your tunnel address).
+2. Create a token and paste it into the page:
 
 ```bash
 .venv/bin/python -m scripts.issue_admin_token --name <your-name> --hours 168
 ```
+
+The token is kept only in that browser tab and is cleared by **Sign out** or by closing the tab.
+Treat it like a password. Anyone who has it can see the totals until it expires.
+
+The panel shows **counts only**. No message text, names, emails or user IDs are stored or shown.
+Daily totals (`daily_stats`) are counters per day: replies, check-ins, which AI answered,
+slow replies and total reply time.
 
 ## Privacy guarantees (NFR-02, report 4.4)
 
@@ -115,14 +150,16 @@ accurate at the smallest size.
 - Chat messages and replies are never written to the database. History is held by the app
   and sent with each request. Sessions store only tone, timestamps, crisis flag and emotion counts.
 - Crisis events store session id, trigger type, probability and timestamp; no text.
+- Feedback is the one place where text the user wrote is stored: they write it on purpose for the admin, it is
+  saved without any user id, and MongoDB deletes it automatically after 90 days. It goes through the crisis
+  check; if it reads like someone in danger the app shows the helplines and the admin sees it as urgent.
+- The admin panel reads totals only (plus the feedback inbox); daily admin counters hold numbers per day and nothing about any user.
 
 ## What is still a placeholder
 
 | Piece | Now | Replace with |
 |---|---|---|
-| Emotion + crisis classifier | Keyword lexicon, no crisis probability | Fine-tuned XLM-R (ONNX); implement `EmotionClassifier` in `emotion_service.py` |
-| Spelling normalisation | ~60-word starter dictionary | 5,244-word dictionary via `load_variation_dictionary()` |
-| Knowledge base | 22 team-written seed chunks | Full curated CBT knowledge base (clinically reviewed) |
+| Knowledge base and crisis phrases | 110 team-written notes, hand-written patterns | Reviewed by a mental health professional |
 | Helpline numbers | From the report | Re-verify before every release |
 
 ## Emotion / crisis model

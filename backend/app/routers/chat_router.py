@@ -9,8 +9,11 @@ Privacy: message text and replies are never stored. Only session metadata
 (tone, timestamps, crisis flag, per-emotion counts) is saved.
 """
 
+import logging
+import time
 import uuid
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 
@@ -32,6 +35,33 @@ from app.services.preprocessing import detect_language, is_language_neutral
 from app.services.prompts import CHECK_IN_NOTE, CRISIS_FOLLOWUP, build_crisis_prompt, build_system_prompt
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+log = logging.getLogger("hamdard.chat")
+
+
+def _ai_kind(provider: str, settings) -> str:
+    """main / backup / offline, for the admin panel's AI health counts."""
+    if provider == "offline":
+        return "offline_ai"
+    main = settings.llm_provider
+    if main == "gemini":
+        return "main_ai" if provider == f"gemini:{settings.gemini_model}" else "backup_ai"
+    return "main_ai" if provider.split(":")[0] == main else "backup_ai"
+
+
+async def _record_daily(repo: Repository, settings, provider: str, seconds: float, check_in: bool) -> None:
+    """Admin totals for today: counts only, nothing about the message. Never breaks the chat."""
+    counts = {
+        "replies": 1,
+        _ai_kind(provider, settings): 1,
+        "reply_ms_total": int(seconds * 1000),
+        "slow_replies": int(seconds > settings.admin_slow_reply_seconds),
+        "check_ins": int(check_in),
+    }
+    try:
+        day = datetime.now(ZoneInfo(settings.app_timezone)).date().isoformat()
+        await repo.add_daily_stats(day, counts)
+    except Exception:  # noqa: BLE001 - statistics must never affect the user
+        log.warning("Could not save daily admin totals", exc_info=True)
 
 
 def _opener(history: list[ChatTurn]) -> str | None:
@@ -130,11 +160,13 @@ async def chat(
         # one grounding step, keep talking) and the helplines are always shown with it. Without an LLM
         # (offline / all providers failed) the fixed safety message is used.
         message = state.crisis_handler.safety_message(language)
+        started = time.perf_counter()
         reply, provider = await state.llm.generate(
             build_crisis_prompt(body.tone, language, _opener(body.history)),
             _to_llm_messages(body.history, body.message),
             language,
         )
+        background.add_task(_record_daily, repo, state.settings, provider, time.perf_counter() - started, False)
         if provider != "offline" and reply.strip():
             message = reply
         return ChatResponse(
@@ -151,7 +183,10 @@ async def chat(
         system_prompt += CRISIS_FOLLOWUP
     if crisis.needs_check_in:
         system_prompt += CHECK_IN_NOTE
-    reply, _provider = await state.llm.generate(system_prompt, _to_llm_messages(body.history, body.message), language)
+    started = time.perf_counter()
+    reply, provider = await state.llm.generate(system_prompt, _to_llm_messages(body.history, body.message), language)
+    background.add_task(
+        _record_daily, repo, state.settings, provider, time.perf_counter() - started, crisis.needs_check_in)
 
     return ChatResponse(
         session_id=session_id,

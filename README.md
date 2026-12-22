@@ -15,6 +15,8 @@ Final year project, BS Computer Science, PAF-IAST, Pakistan.
 - **Coping tools** that work offline: box breathing, 5-4-3-2-1 grounding, gratitude
 - **Calming games**: pop your worries in bubbles, and breathe with fireflies
 - **Privacy**: guest login, no chat messages stored on the server, quick exit button
+- **Feedback** from Settings: anonymous, works offline, and shows helplines if a message sounds like someone in danger
+- **Admin panel** (web, at `/admin`): totals such as crisis alerts, moods over time and AI health, plus a feedback inbox
 
 ## How it is built
 
@@ -47,7 +49,8 @@ Copy `backend/.env.example` to `backend/.env` and add your own keys. Never commi
 
 - **Trained models**, because of their size. Train them with the scripts in `ml/`. Without them the
   backend falls back to keyword rules.
-- **Datasets**, which belong to their authors. [`ml/DATASETS.md`](ml/DATASETS.md) lists where to get them.
+- **Datasets**, which belong to their authors (the backend includes a filtered spelling list from RUWV-NSR,
+  Soomro et al. 2024, CC BY 4.0). [`ml/DATASETS.md`](ml/DATASETS.md) lists where to get them.
 
 ## Known limits
 

@@ -1,8 +1,9 @@
 // Settings: language, tone (UC-06), text size (NFR-04), optional account (FR-03),
-// quick exit (FR-04), helplines, wipe device data.
+// quick exit (FR-04), helplines, feedback to the admin, wipe device data.
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useConfirm } from '@/components/confirm-dialog';
@@ -196,6 +197,14 @@ export default function SettingsScreen() {
         {OFFLINE_HELPLINES.map((h) => (
           <HelplineRow key={h.phone} helpline={h} />
         ))}
+      </Card>
+
+      <Card>
+        <AppText variant="heading">{t.feedback}</AppText>
+        <AppText variant="small" muted>
+          {t.feedbackDesc}
+        </AppText>
+        <Button title={t.feedback} variant="secondary" onPress={() => router.push('/feedback')} />
       </Card>
 
       <Card>

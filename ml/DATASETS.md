@@ -25,6 +25,7 @@ Legend: ✅ available · ⚠️ available with a caveat · ❌ not publicly avai
 
 - RUWV-NSR also contains the **5,244-word spelling-variation file** the report uses for normalisation
   (`Roman Urdu words and English Translation with spelling variation.csv`). Download this one first.
+  `build_spelling_dictionary.py` turns it into `backend/app/data/spelling_variants.json` (CC BY 4.0: keep the credit).
 - HowMannyMore may be built from UCI/Aimlab, so the same sentences could end up in both training and test data.
   Use it only after de-duplicating against the test set, or skip it.
 

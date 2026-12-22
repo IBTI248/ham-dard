@@ -11,6 +11,8 @@ import type {
   ChatResponse,
   ChatTurn,
   Emotion,
+  FeedbackDraft,
+  FeedbackResponse,
   MoodEntry,
   MoodSource,
   Tone,
@@ -148,6 +150,9 @@ export const api = {
     }),
   endChat: (sessionId: string) =>
     request<{ session_id: string; mood_logged: Emotion | null }>(`/chat/sessions/${sessionId}/end`, { method: 'POST' }),
+
+  sendFeedback: (draft: FeedbackDraft) =>
+    request<FeedbackResponse>('/feedback', { method: 'POST', body: JSON.stringify(draft) }),
 
   register: async (email: string, password: string) => {
     const data = await request<TokenResponse>('/auth/register', {

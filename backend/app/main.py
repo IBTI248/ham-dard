@@ -2,14 +2,17 @@
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
 from app.db import create_repository
 from app.db.base import Repository
-from app.routers import admin_router, auth_router, chat_router, mood_router
+from app.routers import admin_router, auth_router, chat_router, feedback_router, mood_router
 from app.services.crisis_handler import CrisisHandler
 from app.services.emotion_service import create_emotion_classifier
 from app.services.llm_gateway import LLMGateway
@@ -18,6 +21,20 @@ from app.services.rate_limit import RateLimiter
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("hamdard")
+
+ADMIN_UI_DIR = Path(__file__).parent / "admin_ui"
+# The admin page only talks to this server and loads nothing from elsewhere.
+ADMIN_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; "
+        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex, nofollow",
+}
 
 
 def create_app(
@@ -48,6 +65,7 @@ def create_app(
         )
         app.state.llm = llm or LLMGateway(settings)
         app.state.chat_limiter = RateLimiter(settings.chat_rate_limit_per_minute)
+        app.state.feedback_limiter = RateLimiter(settings.feedback_per_day, window_seconds=24 * 3600)
         log.info(
             "Ham-Dard API ready: db=%s rag=%s classifier=%s llm=%s",
             settings.db_backend, app.state.rag.backend, app.state.emotion_classifier.name, settings.llm_provider,
@@ -68,8 +86,22 @@ def create_app(
         allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "ngrok-skip-browser-warning"],
     )
-    for r in (auth_router, mood_router, chat_router, admin_router):
+    for r in (auth_router, mood_router, chat_router, feedback_router, admin_router):
         app.include_router(r.router, prefix="/api/v1")
+
+    # Admin dashboard page (counts only; the data itself needs an admin token).
+    @app.get("/admin", include_in_schema=False)
+    async def admin_redirect():
+        return RedirectResponse("/admin/")
+
+    app.mount("/admin", StaticFiles(directory=ADMIN_UI_DIR, html=True), name="admin-ui")
+
+    @app.middleware("http")
+    async def admin_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/admin"):
+            response.headers.update(ADMIN_HEADERS)
+        return response
 
     @app.get("/health", tags=["health"])
     async def health():

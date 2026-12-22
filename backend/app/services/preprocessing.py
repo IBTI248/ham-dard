@@ -1,12 +1,17 @@
 """Text preprocessing for Roman Urdu / English input (report 4.6).
 
-Spelling normalisation uses a small starter dictionary. The full 5,244-word
-variation dictionary (built from the Roman-Urdu-Parl data) replaces
-SPELLING_VARIANTS once it is ready: load it with load_variation_dictionary().
+Two levels of spelling normalisation:
+- normalize(): the small SPELLING_VARIANTS list. The XLM-R model was trained on text cleaned this way,
+  so changing this list means retraining the model.
+- normalize_spelling(): normalize() plus about 10,000 spellings from RUWV-NSR
+  (data/spelling_variants.json, built by ml/build_spelling_dictionary.py) and the hand-written danger
+  words (data/safety_spellings.json). Used by the crisis check only: in the note search it was measured
+  and did not help (keyword hit@3 27/40 -> 26/40).
 """
 
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
@@ -65,12 +70,6 @@ _ENGLISH_MARKERS = {
 Language = Literal["roman_urdu", "english", "mixed"]
 
 
-def load_variation_dictionary(path: str | Path) -> None:
-    """Merge a JSON {variant: canonical} dictionary into SPELLING_VARIANTS."""
-    with open(path, encoding="utf-8") as f:
-        SPELLING_VARIANTS.update({k.lower(): v.lower() for k, v in json.load(f).items()})
-
-
 def clean_text(text: str) -> str:
     """Lower-case, strip URLs, convert emoji, collapse repeats and whitespace."""
     for emoji, label in _EMOJI_LABELS.items():
@@ -94,6 +93,31 @@ def normalize(text: str) -> str:
             cleaned = cleaned.replace(variant, canonical)
     tokens = [SPELLING_VARIANTS.get(t, t) for t in tokenize(cleaned)]
     return " ".join(tokens)
+
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+@lru_cache(maxsize=1)
+def _spelling_tables() -> tuple[dict[str, str], re.Pattern[str], dict[str, str]]:
+    """(word -> standard spelling, phrase regex, phrase -> standard spelling)."""
+    words = dict(json.loads((DATA_DIR / "spelling_variants.json").read_text(encoding="utf-8"))["variants"])
+    safety = json.loads((DATA_DIR / "safety_spellings.json").read_text(encoding="utf-8"))
+    # The hand-written list wins over the dataset.
+    words.update({v: standard for standard, variants in safety["words"].items() for v in variants})
+    phrases = safety["phrases"]
+    longest_first = sorted(phrases, key=len, reverse=True)
+    return words, re.compile(r"\b(?:" + "|".join(map(re.escape, longest_first)) + r")\b"), phrases
+
+
+def normalize_spelling(text: str) -> str:
+    """normalize() plus the large spelling dictionary. Not for the XLM-R model (see the module note)."""
+    words, phrase_re, phrases = _spelling_tables()
+    out = " ".join(words.get(t, t) for t in normalize(text).split())
+    # Twice: "apni jan ly" -> "apni jaan ly" -> "apni jaan le".
+    for _ in range(2):
+        out = phrase_re.sub(lambda m: phrases[m.group(0)], out)
+    return out
 
 
 def detect_language(text: str) -> Language:

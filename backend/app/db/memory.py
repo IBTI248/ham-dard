@@ -11,6 +11,8 @@ class InMemoryRepository:
         self.mood: list[dict[str, Any]] = []
         self.sessions: dict[str, dict[str, Any]] = {}
         self.crisis: list[dict[str, Any]] = []
+        self.daily: dict[str, dict[str, Any]] = {}
+        self.feedback: list[dict[str, Any]] = []
 
     async def init(self) -> None:
         return None
@@ -96,4 +98,35 @@ class InMemoryRepository:
         return [copy.deepcopy(e) for e in self.crisis if e["timestamp"] >= since]
 
     async def list_all_mood_entries(self, since: datetime) -> list[dict[str, Any]]:
-        return [{"emotion": e["emotion"], "timestamp": e["timestamp"]} for e in self.mood if e["timestamp"] >= since]
+        return [
+            {"emotion": e["emotion"], "source": e.get("source"), "timestamp": e["timestamp"]}
+            for e in self.mood if e["timestamp"] >= since
+        ]
+
+    async def add_daily_stats(self, day: str, counts: dict[str, int]) -> None:
+        row = self.daily.setdefault(day, {"_id": day})
+        for key, n in counts.items():
+            row[key] = row.get(key, 0) + n
+
+    async def list_daily_stats(self, since_day: str) -> list[dict[str, Any]]:
+        return [copy.deepcopy(r) for d, r in sorted(self.daily.items()) if d >= since_day]
+
+    # feedback
+    async def add_feedback(self, item: dict[str, Any]) -> None:
+        self.feedback.append(copy.deepcopy(item))
+
+    async def list_feedback(self, since: datetime, limit: int = 200) -> list[dict[str, Any]]:
+        rows = [f for f in self.feedback if f["created_at"] >= since]
+        return copy.deepcopy(sorted(rows, key=lambda f: f["created_at"], reverse=True)[:limit])
+
+    async def update_feedback_status(self, feedback_id: str, status: str) -> bool:
+        for f in self.feedback:
+            if f["_id"] == feedback_id:
+                f["status"] = status
+                return True
+        return False
+
+    async def delete_feedback(self, feedback_id: str) -> bool:
+        before = len(self.feedback)
+        self.feedback = [f for f in self.feedback if f["_id"] != feedback_id]
+        return len(self.feedback) < before

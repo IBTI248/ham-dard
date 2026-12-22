@@ -48,6 +48,7 @@ function RootStack() {
           <Stack.Screen name="gratitude" />
           <Stack.Screen name="let-go" />
           <Stack.Screen name="firefly" />
+          <Stack.Screen name="feedback" />
         </Stack.Protected>
       </Stack>
       {/* Animated launch screen on top of the app; removed once it has faded out. */}

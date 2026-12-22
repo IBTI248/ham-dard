@@ -66,4 +66,5 @@ export const KEYS = {
   tokenExpiry: 'hamdard.token_expiry',
   settings: 'hamdard.settings',
   gratitude: 'hamdard.gratitude',
+  feedbackQueue: 'hamdard.feedback_queue',
 } as const;

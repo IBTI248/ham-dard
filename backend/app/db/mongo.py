@@ -3,7 +3,9 @@
 from datetime import datetime
 from typing import Any
 
-from pymongo import ASCENDING, AsyncMongoClient, ReturnDocument
+from pymongo import ASCENDING, DESCENDING, AsyncMongoClient, ReturnDocument
+
+from app.db.base import FEEDBACK_KEEP_DAYS
 
 
 class MongoRepository:
@@ -14,6 +16,8 @@ class MongoRepository:
         self.mood = self._db["mood_entries"]
         self.sessions = self._db["chat_sessions"]
         self.crisis = self._db["crisis_events"]
+        self.daily = self._db["daily_stats"]
+        self.feedback = self._db["feedback"]
 
     async def init(self) -> None:
         await self.mood.create_index([("user_id", ASCENDING), ("timestamp", ASCENDING)])
@@ -21,6 +25,8 @@ class MongoRepository:
         await self.users.create_index("last_active")
         await self.sessions.create_index("started_at")
         await self.crisis.create_index("timestamp")
+        # MongoDB deletes feedback by itself once it is FEEDBACK_KEEP_DAYS old.
+        await self.feedback.create_index("created_at", expireAfterSeconds=FEEDBACK_KEEP_DAYS * 24 * 3600)
 
     async def close(self) -> None:
         await self._client.close()
@@ -103,4 +109,26 @@ class MongoRepository:
         return await self.crisis.find({"timestamp": {"$gte": since}}).to_list(None)
 
     async def list_all_mood_entries(self, since: datetime) -> list[dict[str, Any]]:
-        return await self.mood.find({"timestamp": {"$gte": since}}, {"emotion": 1, "timestamp": 1}).to_list(None)
+        return await self.mood.find({"timestamp": {"$gte": since}}, {"emotion": 1, "source": 1, "timestamp": 1}).to_list(None)
+
+    async def add_daily_stats(self, day: str, counts: dict[str, int]) -> None:
+        await self.daily.update_one({"_id": day}, {"$inc": counts}, upsert=True)
+
+    async def list_daily_stats(self, since_day: str) -> list[dict[str, Any]]:
+        return await self.daily.find({"_id": {"$gte": since_day}}).sort("_id", ASCENDING).to_list(None)
+
+    # feedback
+    async def add_feedback(self, item: dict[str, Any]) -> None:
+        await self.feedback.insert_one(dict(item))
+
+    async def list_feedback(self, since: datetime, limit: int = 200) -> list[dict[str, Any]]:
+        cursor = self.feedback.find({"created_at": {"$gte": since}}).sort("created_at", DESCENDING).limit(limit)
+        return await cursor.to_list(None)
+
+    async def update_feedback_status(self, feedback_id: str, status: str) -> bool:
+        result = await self.feedback.update_one({"_id": feedback_id}, {"$set": {"status": status}})
+        return result.matched_count == 1
+
+    async def delete_feedback(self, feedback_id: str) -> bool:
+        result = await self.feedback.delete_one({"_id": feedback_id})
+        return result.deleted_count == 1

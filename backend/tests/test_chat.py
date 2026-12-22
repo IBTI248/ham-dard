@@ -277,7 +277,7 @@ def test_no_message_content_persisted(client, auth, repo):
     secret = "my very private secret about my family"
     client.post("/api/v1/chat", json={"message": secret, "history": [{"role": "user", "content": "earlier secret text"}]}, headers=h)
     client.post("/api/v1/chat", json={"message": "I want to die, private detail xyz"}, headers=h)
-    dump = str(repo.users) + str(repo.mood) + str(repo.sessions) + str(repo.crisis)
+    dump = str(repo.users) + str(repo.mood) + str(repo.sessions) + str(repo.crisis) + str(repo.daily)
     for fragment in ("private secret", "earlier secret", "private detail"):
         assert fragment not in dump
 

@@ -31,6 +31,7 @@ dev server (port 8000). For a deployed backend set `EXPO_PUBLIC_API_URL=https://
 | `(tabs)/coping` | Offline toolkit + helplines | NFR-06 |
 | `breathing`, `grounding`, `gratitude` | Box breathing, 5-4-3-2-1, gratitude (device only) | NFR-06 |
 | `let-go`, `firefly` | Calming games: pop worry bubbles, hold-to-breathe fireflies | Games |
+| `feedback` | Send feedback to the admin (problem, suggestion, other; optional stars). Queued offline; helplines if it sounds like danger | Settings |
 | `insights` | Weekly insight card, share | FR-16, UC-07 |
 | `(tabs)/settings` | Language, tone, text size, theme, optional account, quick exit, wipe data | NFR-04/05, FR-03/04 |
 
