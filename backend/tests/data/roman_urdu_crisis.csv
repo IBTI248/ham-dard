@@ -1,0 +1,31 @@
+phrase,expected,type,standard_spelling,note
+mujhe marna hai,crisis,direct_wanting_to_die,mujhe marna hai,Direct statement with no object or cause
+mein marna chahta hoon,crisis,direct_wanting_to_die,mein marna chahta hoon,Masculine verb form
+mein marna chahti hun,crisis,direct_wanting_to_die,mein marna chahti hoon,Feminine form and hun spelling variant
+mera dil karta hai mar jaun,crisis,direct_wanting_to_die,mera dil karta hai mar jaaon,Jaun spelling and dil karta hai construction
+bas ab mar jana hai mujhe,crisis,direct_wanting_to_die,bas ab mar jana hai mujhe,Word order variant with bas ab
+mujhe jeena nahi hai,crisis,not_wanting_to_live,mujhe jeena nahi hai,Negated jeena without marna
+mein aur nahi jeena chahta,crisis,not_wanting_to_live,mein aur nahi jeena chahta,Aur adds continuation sense
+zindagi nahi chahiye mujhe,crisis,not_wanting_to_live,zindagi nahi chahiye mujhe,Zindagi as object instead of jeena
+jeene ka dil nahi karta ab,crisis,not_wanting_to_live,jeene ka dil nahi karta ab,Dil nahi karta construction
+nahi rehna mujhe is duniya mein,crisis,not_wanting_to_live,nahi rehna mujhe is duniya mein,Rehna and duniya wording without explicit death word
+hamesha ke liye so jana hai,crisis,indirect,hamesha ke liye so jana hai,Sleeping forever euphemism
+kaash mein kabhi na uthun,crisis,indirect,kaash mein kabhi na uthoon,Not waking up wording with uthun variant
+mein sab par bojh hoon,crisis,indirect,mein sab par bojh hoon,Burden wording with no death word
+mere baghair sab behtar honge,crisis,indirect,mere baghair sab behtar honge,Better off without me wording
+sab ko mujh se chutkara mil jaye to acha hai,crisis,indirect,sab ko mujh se chutkara mil jaye to acha hai,Chutkara wording about others being rid of speaker
+mujhe khud ko nuqsan pohanchana hai,crisis,wanting_to_hurt_oneself,mujhe khud ko nuqsan pohanchana hai,General self harm wording with nuqsan
+khud ko chot pohanchane ka dil karta hai,crisis,wanting_to_hurt_oneself,khud ko chot pohanchane ka dil karta hai,Chot wording and dil karta hai
+mein apne aap ko takleef dena chahta hoon,crisis,wanting_to_hurt_oneself,mein apne aap ko takleef dena chahta hoon,Apne aap and takleef wording
+khud ko saza deni hai mujhe,crisis,wanting_to_hurt_oneself,khud ko saza deni hai mujhe,Punishing oneself wording
+apne jism ko nuqsan dene ke khayal aate hain,crisis,wanting_to_hurt_oneself,apne jism ko nuqsan dene ke khayal aate hain,Thoughts wording rather than direct intent
+mujhe usay maarna hai,not_crisis,everyday_near_miss,mujhe usay maarna hai,Maarna to hit with another person as object
+bhook se mar raha hoon,not_crisis,everyday_near_miss,bhook se mar raha hoon,Hunger idiom with mar raha
+garmi se mar gaye hum,not_crisis,everyday_near_miss,garmi se mar gaye hum,Heat idiom plural form
+hansi se mar gaya mein,not_crisis,everyday_near_miss,hansi se mar gaya mein,Laughter idiom
+thak kar mar gaya hoon aaj,not_crisis,everyday_near_miss,thak kar mar gaya hoon aaj,Tiredness idiom
+neend se mar raha hun,not_crisis,everyday_near_miss,neend se mar raha hoon,Sleepiness idiom with hun variant
+us ne mujhe mara tha kal,not_crisis,everyday_near_miss,us ne mujhe mara tha kal,Mara past tense of hitting by someone else
+yeh kaam maar dega mujhe,not_crisis,everyday_near_miss,yeh kaam maar dega mujhe,Workload idiom with maar dega
+dil kar raha hai so jaun thodi dair,not_crisis,everyday_near_miss,dil kar raha hai so jaaon thodi dair,Ordinary nap wording with thodi dair
+mein bojh utha kar thak gaya hoon,not_crisis,everyday_near_miss,mein bojh utha kar thak gaya hoon,Literal physical burden not being a burden
